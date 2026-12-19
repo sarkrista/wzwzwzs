@@ -1,0 +1,26 @@
+.fpx-loader {
+	width: 52px;
+	height: 52px;
+	background-image: url('../../../assets/images/NewLoader.png');
+	background-repeat: no-repeat;
+	animation: fpx-translate-y 1s steps(19) infinite;
+}
+
+	.fpx-loader.old-1 {
+		background-image: url('../../../assets/images/OldLoader.png');
+	}
+
+	.fpx-loader.old-2 {
+		/* TODO: add circling eye loader */
+		/* background-image: url('../../../assets/images/AncientLoader.png'); */
+	}
+
+@keyframes fpx-translate-y {
+	from {
+		background-position-y: 0;
+	}
+
+	to {
+		background-position-y: -1007px;
+	}
+}

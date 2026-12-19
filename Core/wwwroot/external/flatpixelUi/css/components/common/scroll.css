@@ -1,0 +1,17 @@
+.fpx-panel-content::-webkit-scrollbar {
+	width: 8px;
+}
+
+.fpx-panel-content::-webkit-scrollbar-thumb {
+	background: #888;
+	border-radius: 0;
+}
+
+.fpx-panel-content::-webkit-scrollbar-track {
+	background: #222;
+}
+
+.fpx-panel-content {
+	scrollbar-width: thin;
+	scrollbar-color: #888 #222;
+}

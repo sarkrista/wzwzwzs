@@ -1,0 +1,13 @@
+﻿@using Core.Models.UI
+
+<div class="message-container">
+    @foreach (var msg in Messages)
+    {
+        <p class="message @msg.Status.ToString()">&lt;@msg.Text&gt;</p>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public List<Message> Messages { get; set; }
+}

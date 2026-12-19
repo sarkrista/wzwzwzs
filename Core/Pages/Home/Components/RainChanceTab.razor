@@ -1,0 +1,37 @@
+﻿@using Core.Components
+@using Core.Models.Domain
+@using System.Globalization
+
+<div class="forecast-cards-container fpx-tab-content hidden" data-tab-content="rain-chance" data-tab-group="weather">
+    @for (int i = 0; i < 7; i++)
+    {
+        int index = i;
+        <WeatherCard @key="@($"rain-{index}")"
+                     Header="@(Forecast?.Daily is null ? "???" : DateTime.ParseExact(Forecast.Daily.Time[i], "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("ddd, d MMM"))"
+                     Footer="@(Location is null ? "mm" : $"{Forecast?.Daily?.PrecipitationSum?[index]} mm")">
+            <CenterContent>
+                <p>
+                    @if (Forecast?.Daily?.PrecipitationProbabilityMax[index] != null)
+                    {
+                        <p>
+                            @Forecast.Daily.PrecipitationProbabilityMax[index]%
+                        </p>
+                    }
+                    else
+                    {
+                        <p style="font-size: 1.5em;">
+                            ?
+                        </p>
+                    }
+                </p>
+            </CenterContent>
+        </WeatherCard>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public Location? Location { get; set; }
+    [Parameter]
+    public Forecast? Forecast { get; set; }
+}

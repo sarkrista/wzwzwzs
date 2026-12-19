@@ -1,0 +1,37 @@
+.fpx-panel,
+.fpx-panel-wrapper {
+	padding: 0.25em;
+}
+
+.fpx-panel {
+	background-color: #495FABAA;
+}
+
+.fpx-panel-wrapper {
+	position: relative;
+}
+
+.fpx-panel-wrapper-content {
+	background-color: #2d3c778e;
+	padding: 0.5em;
+}
+
+.fpx-panel-wrapper .fpx-panel-wrapper-content {
+	padding-top: 2em;
+}
+
+.fpx-panel-title {
+	display: inline-block;
+	padding: 0.25em;
+	color: #fff;
+	background-color: #5671d4;
+	position: absolute;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	z-index: 1;
+	font-size: 1.2em;
+}
+
+.fpx-panel-content {
+	overflow-y: auto;
+}

@@ -1,0 +1,18 @@
+﻿.mapg-ping {
+	width: 18px;
+	height: 18px;
+	background-image: url('../assets/images/MapPing.png');
+	background-repeat: no-repeat;
+	animation: fpx-map-ping-pulse .5s steps(5) infinite alternate-reverse;
+	transform: translate(-50%, -50%);
+}
+
+@keyframes fpx-map-ping-pulse {
+	from {
+		background-position-y: 0;
+	}
+
+	to {
+		background-position-y: -90px;
+	}
+}

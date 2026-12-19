@@ -1,0 +1,36 @@
+﻿@using System.Globalization
+
+<style>
+    .forecast-card:hover {
+        --border-color: #ff0;
+    }
+</style>
+
+<div class="forecast-card fpx-panel pixel-corners" @attributes="AdditionalAttributes">
+    <p style="font-size: .8em;">
+        @Header
+    </p>
+    @CenterContent
+    <p style="font-size: .8em;">
+        @Footer
+    </p>
+</div>
+
+@code {
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    [Parameter]
+    public string Header { get; set; } = "???";
+    [Parameter]
+    public string Footer { get; set; } = "...";
+    [Parameter]
+    public string Time { get; set; } = "???";
+    [Parameter]
+    public string Metrics { get; set; } = "?";
+    [Parameter]
+    public string? IconPath { get; set; } = null;
+    [Parameter]
+    public string Details { get; set; } = "...";
+    [Parameter]
+    public RenderFragment CenterContent { get; set; }
+}

@@ -1,0 +1,127 @@
+﻿@using Core.Components
+@using Core.Models.Domain
+@using System.Globalization
+@using Core.Services
+
+@inject HttpClient Http
+@inject ForecastService ForecastService
+@inject MessageService MessageService
+@inject GeocodingService GeocodingService
+
+<div class="forecast-cards-container fpx-tab-content" data-tab-content="weather" data-tab-group="weather">
+    @for (int i = 0; i < 7; i++)
+    {
+        int index = i;
+
+        <WeatherCard @key="@($"weather-{index}")" @onclick="() => OnDaySelected(index)"
+                     style="@(selectedDayIndex == index ? "--border-color: #ff0;" : "")"
+                     Header="@(Forecast?.Daily is null ? "???" : DateTime.ParseExact(Forecast.Daily.Time[i], "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("ddd, d MMM"))"
+                     Footer="@(Forecast?.Daily is null ? "°C" : $"{Forecast.Daily.Temperature2mMin[i]}°..{Forecast.Daily.Temperature2mMax[i]}°")">
+            <CenterContent>
+                @if (Forecast?.Daily is null)
+                {
+                    <span style="font-size:1.5em;">?</span>
+                }
+                else
+                {
+                    // TODO: add rainy weather tip & icon
+                    @switch (Forecast.Daily.WeatherCode[index])
+                    {
+                        case 0:
+                            <img data-tooltip="Sunny" src="./assets/icons/sunny.png" width="88">
+                            break;
+
+                        case 1 or 2 or 3:
+                            <img data-tooltip="Partly Cloudy" src="./assets/icons/partly-cloudy.png" width="88">
+                            break;
+
+                        case 51 or 53 or 55 or 56 or 57 or 61 or 63 or 65 or 66 or 67 or 80 or 81 or 82:
+                            <img data-tooltip="Slightly Cloudy" src="./assets/icons/cloudy-light.png" width="88">
+                            break;
+
+                        default:
+                            <div>
+                                <p data-tooltip="@GetWeatherNameByCode(Forecast.Daily.WeatherCode[index])">
+                                    Code: @Forecast.Daily.WeatherCode[index]
+                                </p>
+                                <span data-tooltip="🚧 No Icon 🚧" style="color:#aaa;font-size:.75em;">Not Supported</span>
+                            </div>
+                            break;
+                    }
+                }
+            </CenterContent>
+        </WeatherCard>
+    }
+</div>
+
+@code {
+    Forecast? hourlyForecast;
+
+    [Parameter]
+    public Forecast? Forecast { get; set; }
+    [Parameter]
+    public EventCallback<Forecast?> ForecastChanged { get; set; }
+
+    [Parameter]
+    public Location? Location { get; set; }
+    [Parameter]
+    public EventCallback<Location?> LocationChanged { get; set; }
+
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    // TODO: reset weather chart when location is dropped (and thus reset this index value)
+    int selectedDayIndex = -1;
+
+    private string GetWeatherNameByCode(int code)
+    {
+        switch (code)
+        {
+            case 45 or 48:
+                return "Foggy";
+
+            case 71 or 73 or 75 or 77 or 85 or 86:
+                return "Snowy";
+
+            case 95 or 96 or 99:
+                return "Stormy";
+        }
+    
+        return "Use external sources to decode the weather code";
+    }
+
+    async Task OnDaySelected(int index)
+    {
+        if (Forecast?.Daily is null)
+            return;
+
+        selectedDayIndex = index;
+
+        var date = DateTime.ParseExact(
+            Forecast.Daily.Time[index],
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture);
+
+        selectedDay = date;
+
+        hourlyForecast = await forecastService.GetHourly(Location, date);
+
+        ChartTab?.DrawChart(hourlyForecast?.Hourly ?? null);
+    }
+
+    DateTime selectedDay;
+
+    private MessageService messageService;
+    private ForecastService forecastService;
+    private GeocodingService geocodingService;
+
+    protected override async Task OnInitializedAsync()
+    {
+        messageService = MessageService;
+        forecastService = ForecastService;
+        geocodingService = GeocodingService;
+    }
+
+    [Parameter]
+    public ChartTab ChartTab { get; set; }
+}

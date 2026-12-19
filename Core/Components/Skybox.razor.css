@@ -1,0 +1,81 @@
+.sky {
+	width: 100%;
+	height: 100%;
+	position: absolute;
+	z-index: 0;
+	background: #fff;
+	transition: background 10s linear;
+	overflow: hidden;
+}
+
+#sun,
+#moon {
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: contain;
+	image-rendering: pixelated;
+}
+
+#sun,
+#moon {
+	display: block;
+	position: absolute;
+}
+
+#sun {
+	width: 100px;
+	height: 100px;
+}
+
+#moon {
+	width: 60px;
+	height: 60px;
+}
+
+	#sun::before,
+	#moon::before {
+		content: "";
+		position: absolute;
+		border-radius: 50%;
+		pointer-events: none;
+		z-index: 1;
+	}
+
+#sun::before {
+	inset: -120px;
+	background: radial-gradient(circle, rgba(255, 245, 190, 0.85) 0%, rgba(255, 210, 120, 0.3) 30%, rgba(255, 200, 100, 0) 70%);
+}
+
+#moon::before {
+	inset: -90px;
+	background: radial-gradient(circle, rgba(200, 220, 255, 0.3) 0%, rgba(150, 180, 255, 0.1) 35%, rgba(100, 130, 200, 0) 70%);
+}
+
+#sun::after,
+#moon::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: contain;
+	image-rendering: pixelated;
+	z-index: 2;
+}
+
+#sun.sun-in-glasses::after {
+	background-image: url('/assets/images/Sun.png');
+}
+
+.stars {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 2px;
+	height: 2px;
+	background: #fff;
+	border-radius: 50%;
+	pointer-events: none;
+	transition: opacity 2s linear;
+	box-shadow: 5vw 10vh #ffa, 15vw 30vh #fff, 25vw 50vh #aff, 35vw 70vh #fff, 45vw 20vh #fff, 55vw 60vh #faf, 65vw 40vh #aaf, 75vw 80vh #fff, 85vw 10vh #fff, 95vw 30vh #fff, 10vw 90vh #fff, 20vw 15vh #fff, 30vw 25vh #fff, 40vw 35vh #fff, 50vw 45vh #fff, 60vw 55vh #fff, 70vw 65vh #fff, 80vw 75vh #fff, 90vw 85vh #fff, 100vw 95vh #fff, 12vw 12vh #fff, 18vw 28vh #fff, 28vw 42vh #fff, 38vw 58vh #fff, 48vw 62vh #fff, 58vw 72vh #fff, 68vw 18vh #fff, 78vw 33vh #fff, 88vw 48vh #fff, 98vw 63vh #faa, 14vw 77vh #afa, 24vw 81vh #fff, 34vw 11vh #fff, 44vw 21vh #fff, 54vw 31vh #fff, 64vw 41vh #fff, 74vw 51vh #fff, 84vw 61vh #fff, 94vw 71vh #fff, 6vw 81vh #fff, 16vw 91vh #fff, 26vw 7vh #fff, 36vw 17vh #fff, 46vw 27vh #fff, 56vw 37vh #fff, 66vw 47vh #fff, 76vw 57vh #fff, 86vw 67vh #fff, 96vw 77vh #fff;
+}

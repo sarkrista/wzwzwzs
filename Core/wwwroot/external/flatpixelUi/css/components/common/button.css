@@ -1,0 +1,30 @@
+.fpx-button-text {
+	display: inline-block;
+	border: none;
+	font-family: 'Andy Bold';
+	color: #aaa;
+	background-color: #0000;
+	border: none;
+	margin: 0.25em;
+	transition: .1s;
+}
+
+	.fpx-button-text:hover {
+		transform: scale(1.25);
+		color: #ff0;
+	}
+
+.fpx-button-block {
+	padding: 5px 10px;
+	color: #fff;
+	background-color: #5671d4;
+}
+
+	.fpx-button-block:hover {
+		--border-color: #ff0;
+		background-color: #6380e7;
+	}
+
+	.fpx-button-block:active {
+		background-color: #2d3c77;
+	}

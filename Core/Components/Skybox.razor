@@ -1,0 +1,304 @@
+﻿@using Core.Components.Common;
+@using Core.Components;
+@using Core.Services;
+@using System.Globalization;
+@inject PopupService PopupService
+
+@page "/sky"
+
+<div class="sky" style="@GetSmoothSkyStyle()">
+    @if (isDay)
+    {
+        @* TODO: set the sprite class when median day temperature >= 36.6°C *@
+        <div data-tooltip="The Sun." id="sun" class="@(true ? "sun-in-glasses" : "")"
+             style="@GetCelestialStyle(sunProgress, 100, sunRotateDeg)" @onclick="OnSunClick"></div>
+    }
+    else
+    {
+        <div class="stars"></div>
+        <div data-tooltip="The Moon." id="moon" class="celestial-body"
+             style="@GetCelestialStyle(moonProgress, 60, moonRotateDeg) background-image: url('/assets/images/moon@(MoonPhase).png');"
+             @onclick="OnMoonClick">
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int MoonPhase { get; set; }
+
+    private double sunLeft, sunTop, sunRotateDeg;
+
+    private double moonLeft, moonTop, moonRotateDeg;
+
+    private string skyGradient = "";
+    private bool isDay = true;
+
+    private System.Timers.Timer? timer;
+
+    [Parameter]
+    public DateTime CurrentTime { get; set; }
+    [Parameter]
+    public DateTime? SunriseTime { get; set; }
+    [Parameter]
+    public DateTime? SunsetTime { get; set; }
+
+    public readonly record struct SkyPalette(
+        (int R, int G, int B) Zenith,
+        (int R, int G, int B) Mid,
+        (int R, int G, int B) Horizon,
+        (int R, int G, int B, double A) Glow
+    );
+
+    private async Task OnSunClick()
+    {
+        PopupService.Show<DetailsCard>(new Dictionary<string, object>
+        {
+            { "Title", "Sun" },
+            { "Description", "The brilliant star at the center of the sky, bringing warmth, daylight, and clear skies across the land." }
+        });
+    }
+
+    private async Task OnMoonClick()
+    {
+        PopupService.Show<DetailsCard>(new Dictionary<string, object>
+        {
+            { "Title", "Moon" },
+            { "Description", "Earth's shifting nocturnal satellite, cycling through eight phases and guiding the mysteries of the night." },
+            { "Moon Phase", MoonPhase }
+        });
+    }
+
+    private bool isMoonPopupOpen = false;
+    private object? selectedMoonData;
+
+    private string GetSmoothSkyStyle()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        DateTime sunrise = EffectiveSunrise;
+        DateTime sunset = EffectiveSunset;
+
+        var deepNight = new SkyPalette((5, 8, 18), (11, 19, 38), (22, 36, 64), (180, 210, 255, 0.22));
+        var preDawn = new SkyPalette((18, 24, 52), (58, 52, 92), (140, 82, 102), (255, 170, 130, 0.35));
+        var sunriseGold = new SkyPalette((38, 72, 128), (132, 118, 152), (245, 162, 102), (255, 225, 150, 0.85));
+        var morningFresh = new SkyPalette((32, 98, 178), (82, 156, 224), (178, 218, 248), (255, 248, 210, 0.80));
+        var noonBright = new SkyPalette((24, 86, 168), (68, 148, 225), (168, 216, 252), (255, 252, 225, 0.75));
+        var sunsetFire = new SkyPalette((28, 42, 84), (124, 62, 96), (238, 118, 68), (255, 190, 110, 0.90));
+        var duskViolet = new SkyPalette((12, 18, 42), (42, 36, 74), (98, 56, 82), (200, 160, 220, 0.30));
+
+        SkyPalette current;
+        double x, y;
+
+        if (AdjustedTime >= sunrise && AdjustedTime <= sunset)
+        {
+            double dayProgress = Math.Clamp((AdjustedTime - sunrise).TotalSeconds / (sunset - sunrise).TotalSeconds, 0, 1);
+
+            x = dayProgress * 100;
+            y = 32 - 22 * Math.Sin(dayProgress * Math.PI);
+
+            if (dayProgress < 0.15)
+                current = LerpPalette(sunriseGold, morningFresh, SmoothStep(0.0, 0.15, dayProgress));
+            else if (dayProgress < 0.35)
+                current = LerpPalette(morningFresh, noonBright, SmoothStep(0.15, 0.35, dayProgress));
+            else if (dayProgress < 0.75)
+                current = noonBright;
+            else
+                current = LerpPalette(noonBright, sunsetFire, SmoothStep(0.75, 1.0, dayProgress));
+        }
+        else
+        {
+            DateTime nightStart = AdjustedTime > sunset ? sunset : sunset.AddDays(-1);
+            DateTime nightEnd = AdjustedTime > sunset ? sunrise.AddDays(1) : sunrise;
+            double nightProgress = Math.Clamp((AdjustedTime - nightStart).TotalSeconds / (nightEnd - nightStart).TotalSeconds, 0,
+1);
+
+            x = nightProgress * 100;
+            y = 32 - 22 * Math.Sin(nightProgress * Math.PI);
+
+            if (nightProgress < 0.12)
+                current = LerpPalette(sunsetFire, duskViolet, SmoothStep(0.0, 0.12, nightProgress));
+            else if (nightProgress < 0.25)
+                current = LerpPalette(duskViolet, deepNight, SmoothStep(0.12, 0.25, nightProgress));
+            else if (nightProgress < 0.80)
+                current = deepNight;
+            else if (nightProgress < 0.92)
+                current = LerpPalette(deepNight, preDawn, SmoothStep(0.80, 0.92, nightProgress));
+            else
+                current = LerpPalette(preDawn, sunriseGold, SmoothStep(0.92, 1.0, nightProgress));
+        }
+
+        string xStr = x.ToString("F2", inv);
+        string yStr = y.ToString("F2", inv);
+        string alphaMain = current.Glow.A.ToString("F2", inv);
+        string alphaSoft = (current.Glow.A * 0.35).ToString("F2", inv);
+
+        string sky = $"linear-gradient(180deg, " +
+                     $"rgb({current.Zenith.R}, {current.Zenith.G}, {current.Zenith.B}) 0%, " +
+                     $"rgb({current.Mid.R}, {current.Mid.G}, {current.Mid.B}) 52%, " +
+                     $"rgb({current.Horizon.R}, {current.Horizon.G}, {current.Horizon.B}) 100%)";
+
+        return $"background: {sky};";
+    }
+
+    private DateTime BaseTime => CurrentTime == default
+        ? DateTime.Now
+        : (CurrentTime.Kind == DateTimeKind.Utc ? CurrentTime.ToLocalTime() : CurrentTime);
+
+    private DateTime EffectiveSunrise => (SunriseTime?.Kind == DateTimeKind.Utc
+        ? SunriseTime.Value.ToLocalTime()
+        : SunriseTime) ?? DateTime.Today.AddHours(7).AddMinutes(30);
+
+    private DateTime EffectiveSunset => (SunsetTime?.Kind == DateTimeKind.Utc
+        ? SunsetTime.Value.ToLocalTime()
+        : SunsetTime) ?? DateTime.Today.AddHours(19).AddMinutes(30);
+
+    private DateTime referenceClientTime = DateTime.UtcNow;
+    private DateTime AdjustedTime => BaseTime + (DateTime.UtcNow - referenceClientTime);
+
+    private string GetBodyStyle(double left, double top, double rotateDeg)
+    {
+        var inv = CultureInfo.InvariantCulture;
+
+        return $"left: {left.ToString("F2", inv)}%; " +
+               $"top: {top.ToString("F2", inv)}%; " +
+               $"transform: translate(-50%, -50%) rotate({rotateDeg.ToString("F2", inv)}deg);";
+    }
+
+    protected override void OnParametersSet()
+    {
+        referenceClientTime = DateTime.UtcNow;
+        
+        UpdateSky();
+    }
+
+    private static double SmoothStep(double edge0, double edge1, double x)
+    {
+        double t = Math.Clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+        return t * t * (3.0 - 2.0 * t);
+    }
+
+    private static SkyPalette LerpPalette(SkyPalette a, SkyPalette b, double t) => new(
+        LerpRgb(a.Zenith, b.Zenith, t),
+        LerpRgb(a.Mid, b.Mid, t),
+        LerpRgb(a.Horizon, b.Horizon, t),
+        (
+            (int)(a.Glow.R + (b.Glow.R - a.Glow.R) * t),
+            (int)(a.Glow.G + (b.Glow.G - a.Glow.G) * t),
+            (int)(a.Glow.B + (b.Glow.B - a.Glow.B) * t),
+            a.Glow.A + (b.Glow.A - a.Glow.A) * t
+        )
+    );
+
+    private static (int R, int G, int B) LerpRgb((int R, int G, int B) a, (int R, int G, int B) b, double t) => (
+        (int)(a.R + (b.R - a.R) * t),
+        (int)(a.G + (b.G - a.G) * t),
+        (int)(a.B + (b.B - a.B) * t)
+    );
+
+    protected override void OnInitialized()
+    {
+        UpdateSky();
+
+        timer = new System.Timers.Timer(60000);
+        timer.Elapsed += TimerElapsed;
+        timer.Start();
+    }
+
+    private void TimerElapsed(object? sender, System.Timers.ElapsedEventArgs e)
+    {
+        InvokeAsync(() =>
+        {
+            UpdateSky();
+            StateHasChanged();
+        });
+    }
+
+    private void UpdateSky()
+    {
+        DateTime sunrise = EffectiveSunrise;
+        DateTime sunset = EffectiveSunset;
+        isDay = AdjustedTime >= sunrise && AdjustedTime <= sunset;
+
+        if (isDay)
+        {
+            TimeSpan dayLength = sunset - sunrise;
+            sunProgress = Math.Clamp((AdjustedTime - sunrise).TotalSeconds / dayLength.TotalSeconds, 0, 1);
+            sunRotateDeg = (sunProgress - 0.5) * 60;
+
+            TimeSpan maxTransition = TimeSpan.FromTicks(dayLength.Ticks / 2);
+            TimeSpan morningDuration = TimeSpan.FromHours(2) < maxTransition ? TimeSpan.FromHours(2) : maxTransition;
+            TimeSpan eveningDuration = TimeSpan.FromHours(2) < maxTransition ? TimeSpan.FromHours(2) : maxTransition;
+
+            double totalSunProgress = Math.Clamp((AdjustedTime - sunrise).TotalSeconds / dayLength.TotalSeconds, 0, 1);
+            sunLeft = totalSunProgress * 100;
+            sunTop = 30 - 20 * Math.Sin(totalSunProgress * Math.PI);
+
+            if (AdjustedTime < sunrise + morningDuration)
+            {
+                skyGradient = GetSkyGradient("morning");
+            }
+            else if (AdjustedTime > sunset - eveningDuration)
+            {
+                skyGradient = GetSkyGradient("evening");
+            }
+            else
+            {
+                skyGradient = GetSkyGradient("day");
+            }
+        }
+        else
+        {
+            DateTime nightStart = AdjustedTime > sunset ? sunset : sunset.AddDays(-1);
+            DateTime nightEnd = AdjustedTime > sunset ? sunrise.AddDays(1) : sunrise;
+
+            moonProgress = Math.Clamp((AdjustedTime - nightStart).TotalSeconds / (nightEnd - nightStart).TotalSeconds, 0, 1);
+            moonRotateDeg = (moonProgress - 0.5) * 60;
+            moonLeft = moonProgress * 100;
+            moonTop = 30 - 20 * Math.Sin(moonProgress * Math.PI);
+            moonRotateDeg = (moonProgress - 0.5) * 2 * 30;
+            skyGradient = GetSkyGradient("night");
+        }
+    }
+
+    private double sunProgress;
+    private double moonProgress;
+
+    private string GetCelestialStyle(double progress, int sizePx, double rotateDeg)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        int half = sizePx / 2;
+
+        string leftExpr = $"calc({(progress * 100).ToString("F2", inv)}% + {(-half + progress * sizePx).ToString("F1",
+inv)}px)";
+        double top = 32 - 22 * Math.Sin(progress * Math.PI);
+
+        return $"left: {leftExpr}; " +
+               $"top: {top.ToString("F2", inv)}%; " +
+               $"transform: translate(-50%, -50%) rotate({rotateDeg.ToString("F2", inv)}deg);";
+    }
+
+    private double GetSunProgress(DateTime now, DateTime sunrise, DateTime sunset)
+    {
+    if (now <= sunrise) return 0; if (now>= sunset)
+    return 1;
+
+    var totalDay = sunset - sunrise;
+    var passed = now - sunrise;
+    return passed.TotalSeconds / totalDay.TotalSeconds;
+    }
+
+    private string GetSkyGradient(string timeOfDay) => timeOfDay switch
+    {
+    "morning" => "linear-gradient(0deg, #edc 30%, #ffa)",
+    "day" => "linear-gradient(0deg, #acf 30%, #33f)",
+    "evening" => "linear-gradient(0deg, #e57 30%, #fca)",
+    "night" => "linear-gradient(to top, #0B0033, #000000)",
+    _ => "linear-gradient(to top, #000, #fff)"
+    };
+
+    public void Dispose()
+    {
+    timer?.Stop();
+    timer?.Dispose();
+    }
+    }

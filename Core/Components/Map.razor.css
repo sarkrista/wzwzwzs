@@ -1,0 +1,67 @@
+﻿.map-container {
+	position: relative;
+	width: 50%;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.world-map {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.inner-map {
+	height: 90%;
+	position: absolute;
+}
+
+.map-container {
+	user-select: none;
+}
+
+	.map-container:hover .world-map {
+		--stroke-pos: 1px;
+		--stroke-neg: -1px;
+		--stroke-color: #ff0;
+		filter: drop-shadow(var(--stroke-pos) 0 0 var(--stroke-color)) drop-shadow(var(--stroke-neg) 0 var(--stroke-color)) drop-shadow(0 var(--stroke-pos) 0 var(--stroke-color)) drop-shadow(0 var(--stroke-neg) 0 var(--stroke-color)) drop-shadow(var(--stroke-pos) var(--stroke-pos) 0 var(--stroke-color)) drop-shadow(var(--stroke-pos) var(--stroke-neg) 0 var(--stroke-color)) drop-shadow(var(--stroke-neg) var(--stroke-pos) 0 var(--stroke-color)) drop-shadow(var(--stroke-neg) var(--stroke-neg) 0 var(--stroke-color));
+	}
+
+	.map-container:active #inner-mapp {
+		filter: brightness(.5);
+	}
+
+	.map-container:active .world-map {
+		filter: brightness(.5) drop-shadow(var(--stroke-pos) 0 0 var(--stroke-color)) drop-shadow(var(--stroke-neg) 0 var(--stroke-color)) drop-shadow(0 var(--stroke-pos) 0 var(--stroke-color)) drop-shadow(0 var(--stroke-neg) 0 var(--stroke-color)) drop-shadow(var(--stroke-pos) var(--stroke-pos) 0 var(--stroke-color)) drop-shadow(var(--stroke-pos) var(--stroke-neg) 0 var(--stroke-color)) drop-shadow(var(--stroke-neg) var(--stroke-pos) 0 var(--stroke-color)) drop-shadow(var(--stroke-neg) var(--stroke-neg) 0 var(--stroke-color));
+	}
+
+.inner-map-wrapper {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+
+	.inner-map-wrapper img {
+		height: 100%;
+	}
+
+.map-ping {
+	position: absolute;
+	width: 18px;
+	height: 18px;
+	background: url('../assets/images/MapPing.png');
+	background-repeat: no-repeat;
+	animation: fpx-map-ping-pulse 0.5s steps(5) infinite alternate-reverse;
+	transform: translate(-50%, -50%);
+}
+
+@keyframes fpx-map-ping-pulse {
+	from {
+		background-position-y: 0;
+	}
+
+	to {
+		background-position-y: -90px;
+	}
+}

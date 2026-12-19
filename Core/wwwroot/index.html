@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Weather Forecast</title>
+	<base href="/" />
+	<link rel="preload" id="webassembly" />
+
+	<link rel="stylesheet" href="external/flatpixelUi/css/bundle.css" />
+	<link rel="stylesheet" href="css/app.css" />
+	<link rel="stylesheet" href="css/styles.css" />
+	<link rel="icon" type="image/png" href="favicon.png" />
+	<link href="Core.styles.css" rel="stylesheet" />
+	<link href="manifest.webmanifest" rel="manifest" />
+
+	<style>
+		html,
+		body {
+			margin: 0;
+			padding: 0;
+			width: 1920px;
+			height: 937px;
+			overflow: auto;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+		}
+
+		#app-window {
+			width: 960px;
+			height: 540px;
+			flex-shrink: 0;
+			transform-origin: center center;
+			image-rendering: pixelated;
+		}
+	</style>
+</head>
+
+<body>
+	<div id="app" style="background-color: #111;">
+		<div>
+			<div class="loading-progress-text">
+				<div class="fpx-loader"></div>
+			</div>
+		</div>
+	</div>
+
+	<div id="blazor-error-ui">
+		An unhandled error has occurred.
+		<a href="." class="reload">Reload</a>
+		<span class="dismiss">🗙</span>
+	</div>
+
+	<script src="./external/flatpixelUi/js/components/customizableCursor.js"></script>
+	<!-- <script src="./external/flatpixelUi/js/components/slider.js"></script> -->
+	<script src="./external/flatpixelUi/js/components/tabPanel.js"></script>
+	<script src="./external/flatpixelUi/js/components/tooltip.js"></script>
+
+	<script>
+		function toggleMap() {
+			const map = document.getElementById("world-map-overlay");
+			if (map.style.display === "none" || map.style.display === "") {
+				map.style.display = "flex";
+			} else {
+				map.style.display = "none";
+			}
+		}
+
+		function setMapPing(e) {
+			const ping = document.getElementsByClassName("mapg-ping")[0];
+			const imap = document.getElementById("overlay-map");
+
+			const rect = imap.getBoundingClientRect();
+
+			const leftPercent = ((e.clientX - rect.left) / rect.width) * 100;
+			const topPercent = ((e.clientY - rect.top) / rect.height) * 100;
+
+			return { top: topPercent, left: leftPercent };
+		}
+	</script>
+	<script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+	<script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
+	<script src="./Components/Chart.razor.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+.fpx-slider-pixel-corners,
+.fpx-slider-pixel-corners--wrapper {
+	clip-path: polygon(0px calc(100% - 3px), 3px calc(100% - 3px), 3px 100%, calc(100% - 3px) 100%, calc(100% - 3px) calc(100% - 3px), 100% calc(100% - 3px), 100% 3px, calc(100% - 3px) 3px, calc(100% - 3px) 0px, 3px 0px, 3px 3px, 0px 3px);
+	position: relative;
+}
+
+.fpx-slider-pixel-corners {
+	border: 3px solid transparent;
+}
+
+.fpx-slider-pixel-corners--wrapper {
+	width: fit-content;
+	height: fit-content;
+}
+
+	.fpx-slider-pixel-corners--wrapper .fpx-slider-pixel-corners {
+		display: block;
+		clip-path: polygon(3px 3px, calc(100% - 3px) 3px, calc(100% - 3px) calc(100% - 3px), 3px calc(100% - 3px));
+	}
+
+	.fpx-slider-pixel-corners::after,
+	.fpx-slider-pixel-corners--wrapper::after {
+		content: "";
+		position: absolute;
+		clip-path: polygon(0px calc(100% - 3px), 3px calc(100% - 3px), 3px 100%, calc(100% - 3px) 100%, calc(100% - 3px) calc(100% - 3px), 100% calc(100% - 3px), 100% 3px, calc(100% - 3px) 3px, calc(100% - 3px) 0px, 3px 0px, 3px 3px, 0px 3px, 0px 50%, 3px 50%, 3px 3px, calc(100% - 3px) 3px, calc(100% - 3px) calc(100% - 3px), 3px calc(100% - 3px), 3px 50%, 0px 50%);
+		top: 0;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		background: #000000;
+		display: block;
+		pointer-events: none;
+	}
+
+.fpx-slider-pixel-corners::after {
+	margin: -3px;
+}
+
+.fpx-slider-container {
+	padding: 0;
+	margin: 0;
+	height: 15px;
+	width: 300px;
+	background: linear-gradient(90deg, #000, #fff);
+	-webkit-appearance: none;
+	appearance: none;
+	cursor: pointer;
+	outline: none;
+	position: relative;
+	margin: 50px auto;
+}
+
+.fpx-slider::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	background: #f50;
+}
+
+.fpx-slider::-moz-range-thumb {
+	background: #f500;
+	border: none;
+}
+
+.range-value {
+	position: absolute;
+	top: -100%;
+	color: #fff;
+	font-size: 5em;
+	transform: translateX(-50%);
+	pointer-events: none;
+}

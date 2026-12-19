@@ -1,0 +1,11 @@
+﻿<button @onclick="OnClick"
+        class="fpx-b pixel-corners">
+    @ChildContent
+</button>
+
+@code {
+    [Parameter]
+    public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

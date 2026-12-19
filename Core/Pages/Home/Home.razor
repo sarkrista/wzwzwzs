@@ -1,0 +1,98 @@
+﻿@page "/"
+@using Core.Models.Domain
+@using Core.Components
+@using Core.Components.Common
+@using Core.Services
+@inject HttpClient Http
+@inject ForecastService ForecastService
+@inject MessageService MessageService
+@inject GeocodingService GeocodingService
+@inject PopupService PopupService
+@implements IDisposable
+
+<PageTitle>Whether Weather Weathers?</PageTitle>
+
+
+<Skybox CurrentTime="@(Forecast?.Current?.Time ?? DateTime.Now)"
+        SunriseTime="@(Forecast?.Daily?.Sunrise?[0] ?? DateTime.Today.AddHours(7).AddMinutes(30))"
+        SunsetTime="@(Forecast?.Daily?.Sunset?[0] ?? DateTime.Today.AddHours(19).AddMinutes(30))"
+        MoonPhase="@MoonPhase" />
+<MessageBox Messages="@messageService.Messages" />
+
+<Tooltip />
+
+<MapOverlay @bind-Location="Location" />
+
+<PanelWrapper>
+    <Header>
+        <span class="fpx-prefix-legendary">Legendary</span> Angler's Pocket Weather Guide
+    </Header>
+
+    <Body>
+        <div class="fpx-panel-wrapper-content pixel-corners" style="--border-color: #0006;" id="panel1">
+            <Core.Pages.Home.Components.MapTab @bind-Forecast="Forecast" @bind-Location="Location" OnMoonPhaseUpdated="@HandleMoonPhaseUpdated" />
+            <Core.Pages.Home.Components.ChartTab @ref="chartTab" Forecast="@Forecast" />
+
+            <PanelSeparator />
+
+            <div class="fpx-panel pixel-corners">
+                <div style="display: flex; justify-content: space-between;">
+                    <div class="fpx-tab-group active" data-tab-group="weather" style="display: flex;">
+                        <div data-tooltip="Weather" class="fpx-tab active pixel-corners" data-tab="weather"
+                             style="margin: .25em; width: 50px; height: 50px;">
+                            <img src="./assets/icons/weather.png" height="32">
+                        </div>
+                        <div data-tooltip="Rain Chance" class="fpx-tab pixel-corners" data-tab="rain-chance"
+                             style="margin: .25em; width: 50px; height: 50px;">
+                            <img src="./assets/icons/rain-chance.png" width="32">
+                        </div>
+                        <div data-tooltip="Wind" class="fpx-tab pixel-corners" data-tab="wind" style="margin: .25em; width: 50px; height: 50px;">
+                            <img src="./assets/icons/wind.png" height="32">
+                        </div>
+                    </div>
+                    <div class="fpx-tab-group" data-tab-group="mapchart" style="display: flex;">
+                        @if (Location is null)
+                        {
+                            <label style="color: #f00; align-self: center;">No Location Is Set</label>
+                        }
+                        else
+                        {
+                            @if (Location.Name is not null && Location.Name != String.Empty)
+                            {
+                                @if (Location.Name == Location.Country)
+                                {
+                                    <label style="align-self: center;">@Location.Name</label>
+                                }
+                                else
+                                {
+                                    <label style="align-self: center;">@Location.Country, @Location.Name</label>
+                                }
+                            }
+                            else
+                            {
+                                <label style="color: #ff0; align-self: center;">No Location Data</label>
+                            }
+                        }
+
+                        <PanelSeparator Vertical />
+
+                        <div data-tooltip="Location" class="fpx-tab active pixel-corners" data-tab="map"
+                             style="margin: .25em; width: 50px; height: 50px;">
+                            <img src="./assets/icons/map.png" width="32">
+                        </div>
+                        <div data-tooltip="Temperature Chart" class="fpx-tab pixel-corners" data-tab="chart"
+                             style="margin: .25em; width: 50px; height: 50px;">
+                            <img src="./assets/icons/temperature_chart.png" height="36">
+                        </div>
+                    </div>
+                </div>
+
+                <PanelSeparator />
+
+                <Core.Pages.Home.Components.WeatherTab ChartTab="@chartTab" Forecast="@Forecast" Location="@Location" />
+                <Core.Pages.Home.Components.RainChanceTab Forecast="@Forecast" Location="@Location" />
+                <Core.Pages.Home.Components.WindTab Forecast="@Forecast" Location="@Location" />
+            </div>
+        </div>
+    </Body>
+</PanelWrapper>

@@ -1,0 +1,21 @@
+.fpx-tab {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: 5px;
+	cursor: pointer;
+	background-color: #5671d4;
+}
+
+	.fpx-tab:hover {
+		--border-color: #ff0;
+	}
+
+	.fpx-tab.active {
+		--border-color: #ff0;
+		background-color: #2d3c77;
+	}
+
+.fpx-tab-content.hidden {
+	display: none !important;
+}

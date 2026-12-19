@@ -1,0 +1,36 @@
+@using Core.Components.Common;
+
+<style>
+	.card-description-container {
+		background-color: #0005;
+	}
+</style>
+
+<div class="fpx-panel-wrapper pixel-corners"
+	 style="background-color: #495FABAA; display: flex; flex-direction: column; max-width: 300px;">
+	<span style="align-self: center;">@(Params["Title"] ?? "")</span>
+	<PanelSeparator />
+	<div class="card-description-container pixel-corners" style="padding: 10px;">
+		@(Params["Description"] ?? "")
+	</div>
+	<PanelSeparator />
+
+	<div style="display: flex; flex-direction: column; justify-content: space-between; margin: 10px; gap: 10px;">
+		@if (Params is not null)
+		{
+			@foreach (var item in Params.Where(x => x.Key is not ("Title" or "Description")))
+			{
+				<div class="fpx-panel pixel-corners" style="display: flex; justify-content: space-between;">
+					@* TODO: replace with icon *@
+					<span>@item.Key</span>
+					<span>@item.Value</span>
+				</div>
+			}
+		}
+	</div>
+</div>
+
+@code {
+	[Parameter(CaptureUnmatchedValues = true)]
+	public Dictionary<string, object>? Params { get; set; }
+}

@@ -1,0 +1,20 @@
+﻿<div class="fpx-input-container pixel-corners">
+    <input class="fpx-input" @bind="Text" @oninput="OnInput" type="text" placeholder="@Placeholder">
+</div>
+
+@code {
+    [Parameter]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public EventCallback<string> TextChanged { get; set; }
+
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        Text = e.Value?.ToString();
+        await TextChanged.InvokeAsync(Text);
+    }
+}

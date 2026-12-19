@@ -1,0 +1,38 @@
+﻿@using Core.Components
+@using Core.Models.Domain
+
+<style>
+    .chart-wrapper {
+        background-color: #0006;
+        padding: 6px;
+    }
+</style>
+
+<div class="fpx-panel pixel-corners fpx-tab-content hidden" data-tab-group="mapchart" data-tab-content="chart">
+    <div class="chart-wrapper pixel-corners" style="height: 400px; padding: 0; position: relative; display: flex;">
+        <Chart @ref="_chart" Values="@CurrentValues" />
+    </div>
+</div>
+
+@code {
+    private Chart? _chart;
+    private HourlyForecast? _hourlyForecast;
+
+    [Parameter]
+    public Forecast? Forecast { get; set; }
+    [Parameter]
+    public List<string>? Data { get; set; }
+
+    private List<double> CurrentValues => _hourlyForecast?.Temperature ?? [];
+
+    public async Task DrawChart(HourlyForecast? hourlyForecast)
+    {
+        _hourlyForecast = hourlyForecast;
+        await InvokeAsync(StateHasChanged);
+
+        if (_chart is not null)
+        {
+            await _chart.Draw();
+        }
+    }
+}

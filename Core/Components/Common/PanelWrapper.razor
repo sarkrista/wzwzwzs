@@ -1,0 +1,14 @@
+﻿<div class="fpx-panel-wrapper" style="width: 1250px; margin: 0 auto;">
+    <span class="fpx-panel-title pixel-corners">
+        @Header
+    </span>
+    @Body
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment Header { get; set; }
+
+    [Parameter]
+    public RenderFragment Body { get; set; }
+}

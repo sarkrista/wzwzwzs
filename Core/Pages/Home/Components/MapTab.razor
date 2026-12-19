@@ -1,0 +1,465 @@
+﻿@using System.Globalization
+@using System.Net.Http.Json
+@using System.Text.Json
+@using Core.Components
+@using Core.Components.Common
+@using Core.Models.Domain
+@using Core.Models.UI
+@using Core.Services
+
+@inject IJSRuntime JS
+@inject HttpClient Http
+@inject MoonPhaseService MoonPhaseService
+@inject ForecastService ForecastService
+@inject MessageService MessageService
+@inject GeocodingService GeocodingService
+
+<div class="fpx-tab-content fpx-panel pixel-corners" style="display: flex;" data-tab-content="map"
+     data-tab-group="mapchart">
+
+    <Map MarkerPosition="@MarkerPosition" />
+
+    <div style="margin: 0 auto;">
+        <div style="display: flex;">
+            <button type="button" @onclick="SearchAsync" disabled="@isSearching"
+                    class="fpx-button-block pixel-corners"
+                    style="display: flex; justify-content: center; flex-direction: column; padding: 7px;">
+                <img height="28" src="./assets/icons/search.png" alt="Search" />
+            </button>
+
+            <Input @bind-Text="searchText" Placeholder="search..." />
+
+            <button type="button" @onclick="ResetLocationAsync"
+                    class="fpx-button-block pixel-corners"
+                    style="display: flex; justify-content: center; align-items: center;">
+                <img height="28" src="./assets/icons/repeat_btn.png" alt="Reset" />
+            </button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; height: 80%; justify-content: space-between; margin: 10px;">
+            <Label>
+                @GetFormattedDate(CurrentTime)
+            </Label>
+
+            @if (!string.IsNullOrWhiteSpace(Location?.Name))
+            {
+                <label class="fpx-label" style="font-size: 1.2em;">
+                    @Location.Country, @Location.Name
+                </label>
+            }
+            else
+            {
+                <label class="fpx-label" style="font-size: 0.9em; color: #ff0;">
+                    Location autodetect via coords
+                    <br />
+                    is not supported.
+                </label>
+            }
+
+            <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                @if (Location is not null)
+                {
+                    <div style="display: flex; gap: 10px;">
+                        <span data-tooltip="Longitude" style="color: #aaa;">X:</span>
+                        <span data-tooltip="Longitude">@Location.Longitude</span>
+                        <span data-tooltip="Latitude" style="color: #aaa;">Y:</span>
+                        <span data-tooltip="Latitude">@Location.Latitude</span>
+                    </div>
+
+                    @if (isLocationSaved)
+                    {
+                        <span data-tooltip="Saved to local storage of your browser (X:@Location.Longitude;Y:@Location.Latitude)"
+                              class="fpx-prefix-legendary" style="margin: 0 10px;">
+                            Saved
+                        </span>
+
+                        <button type="button" class="fpx-button-block pixel-corners" @onclick="ClearSavedLocationAsync">
+                            x
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button"
+                                data-tooltip="Save to local storage to load the location on reload automatically"
+                                @onclick="() => SaveLocationAsync(Location)"
+                                class="fpx-button-text">
+                            Save
+                        </button>
+                    }
+                }
+                else
+                {
+                    <span style="color: #f00">@locationStatusText</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private const string LocationStorageKey = "saved_user_location";
+    private const string IpLookupUrl = "https://ipwho.is";
+    private const string OpenMeteoForecastUrl = "https://api.open-meteo.com/v1/forecast";
+
+    [Parameter]
+    public Location? Location { get; set; }
+    [Parameter]
+    public EventCallback<Location?> LocationChanged { get; set; }
+
+    [Parameter]
+    public Forecast? Forecast { get; set; }
+    [Parameter]
+    public EventCallback<Forecast?> ForecastChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnMoonPhaseUpdated { get; set; }
+
+    public string searchText { get; set; } = string.Empty;
+    public (double lat, double lon) MarkerPosition { get; set; }
+    public DateTime CurrentTime { get; set; } = DateTime.Now;
+    public bool isDay { get; set; }
+    public string timeOfDay { get; set; } = "day";
+
+    private bool isLocationSaved;
+    private bool isSearching;
+    private string locationStatusText = "No Location Is Set";
+    private string weatherLocationName = string.Empty;
+    private string skyGradient = "linear-gradient(to top, #87CEEB, #00BFFF)";
+
+    private double? lastLatitude;
+    private double? lastLongitude;
+    private (double lat, double lon) previousMarkerPosition;
+
+    private double sunProgress = 0.5;
+    private double sunLeft => sunProgress * 100;
+
+    private double sunTop
+    {
+        get
+        {
+            const double baseTop = 30;
+            const double amplitude = 20;
+            return baseTop - amplitude * Math.Sin(sunProgress * Math.PI);
+        }
+    }
+
+    private double sunRotateDeg
+    {
+        get
+        {
+            const double maxAngle = 30;
+            return (sunProgress - 0.5) * 2 * maxAngle;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Location is null)
+            return;
+
+        if (lastLatitude != Location.Latitude || lastLongitude != Location.Longitude)
+        {
+            lastLatitude = Location.Latitude;
+            lastLongitude = Location.Longitude;
+            previousMarkerPosition = MarkerPosition;
+
+            var percent = MapConverter.LatLongToPercent(Location.Latitude, Location.Longitude);
+            MarkerPosition = (percent.topPercent, percent.leftPercent);
+
+            await FetchWeatherAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await InitializeLocationAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task InitializeLocationAsync()
+    {
+        try
+        {
+            var savedJson = await JS.InvokeAsync<string?>("localStorage.getItem", LocationStorageKey);
+
+            if (!string.IsNullOrWhiteSpace(savedJson))
+            {
+                var cachedLocation = JsonSerializer.Deserialize<Location>(savedJson);
+                if (cachedLocation is not null)
+                {
+                    isLocationSaved = true;
+                    await SetLocationAsync(cachedLocation);
+                    return;
+                }
+            }
+
+            isLocationSaved = false;
+            var detectedLocation = await FetchLocationByIpAsync();
+            await SetLocationAsync(detectedLocation);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"InitializeLocationAsync error: {ex.Message}");
+        }
+    }
+
+    private async Task SetLocationAsync(Location? newLocation)
+    {
+        Location = newLocation;
+        await LocationChanged.InvokeAsync(newLocation);
+    }
+
+    private async Task SaveLocationAsync(Location location)
+    {
+        isLocationSaved = true;
+        await SetLocationAsync(location);
+
+        var json = JsonSerializer.Serialize(location);
+        await JS.InvokeVoidAsync("localStorage.setItem", LocationStorageKey, json);
+    }
+
+    private async Task ClearSavedLocationAsync()
+    {
+        isLocationSaved = false;
+        await JS.InvokeVoidAsync("localStorage.removeItem", LocationStorageKey);
+    }
+
+    private async Task ResetLocationAsync()
+    {
+        lastLatitude = null;
+        lastLongitude = null;
+        await SetLocationAsync(null);
+        await InitializeLocationAsync();
+    }
+
+    private async Task<Location?> FetchLocationByIpAsync()
+    {
+        var ipData = await Http.GetFromJsonAsync<IpWhoIsResponse>(IpLookupUrl);
+
+        if (ipData is null || !ipData.Success)
+            return null;
+
+        return new Location
+        {
+            Name = ipData.City,
+            Country = ipData.Country,
+            Latitude = ipData.Latitude,
+            Longitude = ipData.Longitude
+        };
+    }
+
+    private async Task SearchAsync()
+    {
+        if (isSearching)
+            return;
+
+        var query = searchText?.Trim();
+        if (string.IsNullOrEmpty(query))
+        {
+            MessageService.Push(new Message
+            {
+                Text = "Enter a city name to search.",
+                Status = MessageStatus.Error
+            });
+            return;
+        }
+
+        isSearching = true;
+        searchText = char.ToUpper(query[0]) + query[1..];
+
+        try
+        {
+            var response = await GeocodingService.GetCoordinatesByCity(searchText);
+
+            if (response?.Results is null || response.Results.Count == 0)
+            {
+                locationStatusText = "Not Found";
+                await SetLocationAsync(null);
+
+                MessageService.Push(new Message
+                {
+                    Text = $"No results found for \"{searchText}\". Check the spelling or try another city.",
+                    Status = MessageStatus.Error
+                }, 5);
+                return;
+            }
+
+            locationStatusText = string.Empty;
+            isLocationSaved = false;
+
+            var targetLocation = response.Results[0];
+            await SetLocationAsync(targetLocation);
+            await UpdateDaylightStateAsync(targetLocation);
+        }
+        catch (HttpRequestException)
+        {
+            MessageService.Push(new Message
+            {
+                Text = "Network error. Could not reach the geocoding service.",
+                Status = MessageStatus.Error
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageService.Push(new Message
+            {
+                Text = $"Search failed: {ex.Message}",
+                Status = MessageStatus.Error
+            });
+        }
+        finally
+        {
+            isSearching = false;
+        }
+    }
+
+    public async Task FetchWeatherAsync()
+    {
+        var currentLocation = Location;
+        if (currentLocation is null)
+        {
+            MessageService.Push(new Message
+            {
+                Text = "No location is set, unable to fetch data",
+                Status = MessageStatus.Error
+            }, 5);
+            return;
+        }
+
+        var displayName = string.IsNullOrWhiteSpace(currentLocation.Name)
+            ? $"Lat({Math.Round(currentLocation.Latitude, 4)}), Lon({Math.Round(currentLocation.Longitude, 4)})"
+            : currentLocation.Name;
+
+        MessageService.Push(new Message
+        {
+            Text = $"Fetching for {displayName}...",
+            Status = MessageStatus.Info
+        }, 3);
+
+        try
+        {
+            var currentMoonData = MoonPhaseService.GetCurrentMoonPhase(DateTime.Now);
+            if (currentMoonData is not null)
+            {
+                var phaseIndex = MoonPhaseService.GetPhaseIndex(currentMoonData.PhaseName);
+                await OnMoonPhaseUpdated.InvokeAsync(phaseIndex);
+            }
+
+            var dailyForecast = await ForecastService.GetDaily(currentLocation)
+                ?? throw new InvalidOperationException("Forecast service returned empty data.");
+
+            Forecast = dailyForecast;
+            await ForecastChanged.InvokeAsync(dailyForecast);
+
+            weatherLocationName = string.IsNullOrWhiteSpace(currentLocation.Country) || currentLocation.Country == displayName
+                ? displayName
+                : $"{currentLocation.Country}, {displayName}";
+        }
+        catch (Exception ex)
+        {
+            MessageService.Push(new Message
+            {
+                Text = $"Failed to fetch weather: {ex.Message}",
+                Status = MessageStatus.Error
+            }, 5);
+        }
+    }
+
+    private async Task UpdateDaylightStateAsync(Location location)
+    {
+        var lat = location.Latitude.ToString(CultureInfo.InvariantCulture);
+        var lon = location.Longitude.ToString(CultureInfo.InvariantCulture);
+        var requestUrl = $"{OpenMeteoForecastUrl}?latitude={lat}&longitude={lon}&current=is_day&daily=sunrise,sunset&timezone=auto";
+
+        var forecastData = await Http.GetFromJsonAsync<Forecast>(requestUrl);
+        if (forecastData?.Current is null || forecastData.Daily?.Sunrise is null || forecastData.Daily.Sunset is null)
+            return;
+
+        isDay = forecastData.Current.IsDay == 1;
+
+        var sunrise = forecastData.Daily.Sunrise[0];
+        var sunset = forecastData.Daily.Sunset[0];
+        var now = forecastData.Current.Time;
+
+        sunProgress = isDay
+            ? GetSunProgress(now, sunrise, sunset)
+            : GetMoonProgress(now, sunrise, sunset);
+
+        var noon = sunrise + (sunset - sunrise) / 2;
+        var eveningStart = noon + (sunset - noon) / 2;
+
+        if (now < sunrise || now > sunset)
+            timeOfDay = "night";
+        else if (now < noon)
+            timeOfDay = "morning";
+        else if (now < eveningStart)
+            timeOfDay = "day";
+        else
+            timeOfDay = "evening";
+
+        skyGradient = timeOfDay switch
+        {
+            "morning" => "linear-gradient(to top, #FFDEAD, #87CEEB)",
+            "day" => "linear-gradient(to top, #87CEEB, #00BFFF)",
+            "evening" => "linear-gradient(to top, #FFA07A, #2F4F4F)",
+            "night" => "linear-gradient(to top, #0B0033, #000000)",
+            _ => "linear-gradient(to top, #87CEEB, #00BFFF)"
+        };
+
+        CurrentTime = now;
+    }
+
+    public static double GetSunProgress(DateTime now, DateTime sunrise, DateTime sunset)
+    {
+        if (now <= sunrise)
+            return 0;
+        if (now >= sunset)
+            return 1;
+
+        var totalDay = sunset - sunrise;
+        var passed = now - sunrise;
+        return passed.TotalSeconds / totalDay.TotalSeconds;
+    }
+
+    public static double GetMoonProgress(DateTime now, DateTime sunset, DateTime sunriseNext)
+    {
+        var adjustedNow = now < sunset ? now.AddDays(1) : now;
+        var totalNight = (sunriseNext.AddDays(1) - sunset).TotalSeconds;
+        var passed = (adjustedNow - sunset).TotalSeconds;
+        var progress = Math.Clamp(passed / totalNight, 0, 1);
+
+        return Math.Sin(progress * Math.PI);
+    }
+
+    private static string GetFormattedDate(DateTime time)
+    {
+        var dayWithSuffix = GetDayWithSuffix(time.Day);
+        return $"{time:dddd}, {dayWithSuffix} of {time:MMMM}, {time:hh:mm tt}";
+    }
+
+    private static string GetDayWithSuffix(int day)
+    {
+        if (day % 100 >= 11 && day % 100 <= 13)
+            return $"{day}th";
+
+        return (day % 10) switch
+        {
+            1 => $"{day}st",
+            2 => $"{day}nd",
+            3 => $"{day}rd",
+            _ => $"{day}th"
+        };
+    }
+
+    private sealed class IpWhoIsResponse
+    {
+        public bool Success { get; set; }
+        public string? City { get; set; }
+        public string? Country { get; set; }
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+    }
+}

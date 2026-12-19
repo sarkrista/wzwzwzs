@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link href="./css/bundle.css" rel="stylesheet">
+	<title>flatPixelUI - Sample</title>
+
+	<style>
+		body {
+			color: #fff;
+			background-image: url("./assets/images/Bg.png");
+			background-repeat: no-repeat;
+			background-origin: content-box;
+			background-position: top;
+			background-size: cover;
+			image-rendering: pixelated;
+			image-rendering: crisp-edges;
+		}
+
+		.message-container {
+			position: fixed;
+			bottom: 0;
+			left: 0;
+			margin: 1%;
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			z-index: 100;
+			pointer-events: none;
+		}
+
+		.message {
+			margin: 0;
+			font-size: 1.2em;
+		}
+
+			.message.arrived {
+				color: #6380e7;
+			}
+
+			.message.error {
+				color: #f00;
+			}
+
+			.message.warning {
+				color: #ff0;
+			}
+
+			.message.info {
+				color: #fff;
+			}
+
+		.btn-checkbox {
+			position: absolute;
+			width: 0;
+			height: 0;
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		.btn-label {
+			display: inline-block;
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.btn-checkbox:checked + .btn-label,
+		.btn-checkbox:checked + .btn-label:hover {
+			background-color: #2d3c77 !important;
+			color: #ffffff !important;
+			border-color: #2d3748 !important;
+		}
+	</style>
+</head>
+
+<body>
+	<div id="tooltip" class="tooltip pixel-corners"></div>
+
+	<div class="message-container">
+		<p class="message arrived">flatPixelUI has arrived!</p>
+		<p class="message info">Ready to craft crisp pixel interfaces!</p>
+	</div>
+
+	<p style="font-weight: bold; font-size: 2em;">Default Loader</p>
+	<div class="fpx-loader"></div>
+
+	<p style="font-weight: bold; font-size: 2em;">Old Loader</p>
+	<div class="fpx-loader old-1"></div>
+
+	<p style="font-weight: bold; font-size: 2em;">Ancient Loader</p>
+	<p style="color: #ff0; font-size: 1.25em;">...work in progress...</p>
+
+	<div style="position: absolute; top: 0; right: 0; display: flex; flex-direction: column; justify-content: space-between; width: 777px; margin: 50px;">
+		<div class="fpx-panel-wrapper">
+			<span class="fpx-panel-title pixel-corners">Header Example 1.5.0.9</span>
+			<div class="fpx-panel-wrapper-content pixel-corners" id="panel1">
+				<div class="fpx-tab-container">
+					<div class="fpx-tab-content" data-tab-content="descriptionIGuess" data-tab-group="test-group">
+						<p>The kit was initially implemented specifically for WzWzWzs project</p>
+						<hr style="margin: 5px 0; visibility: hidden;">
+						<div class="fpx-input-container pixel-corners">
+							<input class="fpx-input" type="text" placeholder="Placeholder...">
+						</div>
+
+						<button type="button" class="fpx-button-text">Text Button</button>
+						<br>
+						<button type="button" class="fpx-button-block pixel-corners">Block Button</button>
+
+						<div style="margin: 10px 0 20px 0;">
+							<input type="checkbox" id="toggle-btn" class="btn-checkbox">
+							<label for="toggle-btn" class="fpx-button-block btn-label pixel-corners">
+								Toggle Button
+							</label>
+						</div>
+					</div>
+
+					<div class="fpx-tab-content" data-tab-content="usage" data-tab-group="test-group">
+						<p>So basically if you want to use flatPixelUI kit you have to:</p>
+						<p>
+							1. Link
+							<button type="button" class="fpx-button-block pixel-corners" data-copy-snippet="css"
+									data-tooltip="Copy CSS include snippet to clipboard">
+								css/bundle.css
+							</button>
+							to your page
+						</p>
+						<p>
+							2.
+							<button type="button" class="fpx-button-block pixel-corners" data-copy-snippet="js"
+									data-tooltip="Copy JS include snippet to clipboard">
+								Include
+							</button>
+							JS code
+						</p>
+						<p>3. Make sure your layout and classes are applied to fit the structure</p>
+					</div>
+
+					<hr class="fpx-panel-separator">
+
+					<div style="display: flex; justify-content: space-between;">
+						<div class="fpx-tab-group active" data-tab-group="test-group" style="display: flex;">
+							<div data-tooltip="Description, Samples" class="fpx-tab active pixel-corners"
+								 data-tab="descriptionIGuess" style="margin: .25em;">
+								Idk y r u here
+							</div>
+							<div data-tooltip="Usage" class="fpx-tab pixel-corners" data-tab="usage"
+								 style="margin: .25em;">
+								Usage
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script src="./js/components/customizableCursor.js"></script>
+	<script src="./js/components/tabPanel.js"></script>
+	<script src="./js/components/tooltip.js"></script>
+
+	<script>
+        (() => {
+            const snippets = {
+                css: '<link href="./css/bundle.css" rel="stylesheet">',
+                js: [
+                    '<script src="./js/main.js"><\/script>',
+                    '<script src="./js/components/sounds.js"><\/script>',
+                    '<script src="./js/components/customizableCursor.js"><\/script>',
+                    '<script src="./js/components/slider.js"><\/script>',
+                    '<script src="./js/components/tabPanel.js"><\/script>',
+                    '<script src="./js/components/tooltip.js"><\/script>'
+                ].join('\n')
+            };
+
+            const showChatMessage = (text, type = 'info') => {
+                const container = document.querySelector('.message-container');
+                if (!container)
+                    return;
+
+                const msg = document.createElement('p');
+                msg.className = `message ${type}`;
+                msg.textContent = text;
+                container.appendChild(msg);
+
+                setTimeout(() => msg.remove(), 4000);
+            };
+
+            document.querySelectorAll('[data-copy-snippet]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const key = btn.dataset.copySnippet;
+                    const code = snippets[key];
+                    if (!code)
+                        return;
+
+                    try {
+                        await navigator.clipboard.writeText(code);
+
+                        const originalTooltip = btn.getAttribute('data-tooltip');
+                        btn.setAttribute('data-tooltip', 'Last copied!');
+                        setTimeout(() => {
+                            if (originalTooltip) btn.setAttribute('data-tooltip', originalTooltip);
+                        }, 3000);
+
+                        showChatMessage(`Copied ${key.toUpperCase()} snippet to clipboard!`, 'warning');
+                    } catch (err) {
+                        console.error('Clipboard error:', err);
+                        showChatMessage('Failed to copy snippet to clipboard.', 'error');
+                    }
+                });
+            });
+        })();
+	</script>
+</body>
+</html>

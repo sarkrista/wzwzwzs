@@ -1,0 +1,49 @@
+:root {
+	--fpx-accent-color: #acf;
+	--fpx-border-color: #ff0;
+	--text-color: #0ff;
+	--text-outline-color: #000;
+}
+
+@font-face {
+	font-family: 'Andy Bold';
+	src: url('../assets/fonts/AndyBold.ttf') format('truetype');
+	font-weight: normal;
+	font-style: normal;
+}
+
+* {
+	font-weight: normal;
+	font-family: 'Andy Bold', 'Comic Sans MS';
+	-webkit-text-stroke: 0.025em #000;
+	font-size: 32px;
+	box-sizing: border-box;
+}
+
+html::-webkit-scrollbar {
+	width: 8px;
+}
+
+html::-webkit-scrollbar-thumb {
+	background: #888;
+	border-radius: 0;
+}
+
+html::-webkit-scrollbar-track {
+	background: #222;
+}
+
+body {
+	height: 100vh;
+	margin: 0;
+	image-rendering: pixelated;
+}
+
+p {
+	margin: 0;
+}
+
+.fpx-prefix-legendary {
+	font-size: inherit;
+	color: #96FF0A;
+}

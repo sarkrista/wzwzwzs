@@ -1,0 +1,80 @@
+﻿@using Core.Models.Domain
+@using Core.Services
+@inject IJSRuntime JS
+
+<div id="world-map-overlay" @onclick="ToggleMap"
+     style="position: absolute; display: none; justify-content: center; align-items: center; width: 100%; height: 100%; background-color: #000a; z-index: 99;">
+    <div @onclick:stopPropagation
+         style="position: relative; display: flex; justify-content: center; align-items: center; width: fit-content; height: 90%;">
+        <img src="./assets/images/map.png" style="height: 100%;
+        border: 3px solid #000;" id="overlay-map" @onclick:stopPropagation @onclick="HandleMapClick">
+
+        @if (coords.lat > 0)
+        {
+            <div class="mapg-ping" style="position: absolute;
+                border-radius: 100%;
+                top: @coords.lat%;
+                left: @coords.lon%;">
+            </div>
+        }
+
+        <button class="fpx-button-block pixel-corners" style="position: absolute;
+            color: #fff;
+            top: 0;
+            right: 0;
+            margin: 20px;
+            width: 50px;
+            height: 50px;
+            box-sizing: border-box;" onclick="toggleMap()">
+            x
+        </button>
+    </div>
+</div>
+
+
+@code {
+    (double lat, double lon) coords = (-1, -1);
+    [Parameter]
+    public Location Location { get; set; }
+    [Parameter]
+    public EventCallback<Location> LocationChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Location != null)
+        {
+            var percent = MapConverter.LatLongToPercent(Location.Latitude, Location.Longitude);
+            coords = (percent.topPercent, percent.leftPercent);
+        }
+    }
+
+
+    public async Task ToggleMap(MouseEventArgs e)
+    {
+        await JS.InvokeVoidAsync("toggleMap");
+    }
+
+    public class PingPosition
+    {
+        public double Top { get; set; }
+        public double Left { get; set; }
+    }
+
+    public async Task HandleMapClick(MouseEventArgs e)
+    {
+        if (Location is null)
+            Location = new Location();
+
+        var markerPos = await JS.InvokeAsync<PingPosition>("setMapPing", e);
+        coords = (lat: markerPos.Top, lon: markerPos.Left);
+
+        var geoCoords = MapConverter.PercentToLatLong(markerPos.Top, markerPos.Left);
+        Location.Latitude = Math.Round(geoCoords.latitude, 4);
+        Location.Longitude = Math.Round(geoCoords.longitude, 4);
+
+        Location.Country = null;
+        Location.Name = null;
+
+        await LocationChanged.InvokeAsync(Location);
+    }
+}

@@ -1,0 +1,69 @@
+@using Core.Services;
+@inject PopupService PopupService
+@implements IDisposable
+
+@if (PopupService.IsVisible && PopupService.ComponentType is not null)
+{
+    <div class="popup-overlay" @onclick="PopupService.Close" @onkeydown="HandleKeyDown" tabindex="-1" @ref="overlayRef">
+        <div class="popup-container" @onclick:stopPropagation="true">
+            <DynamicComponent Type="PopupService.ComponentType" Parameters="PopupService.ComponentParameters" />
+        </div>
+    </div>
+}
+
+<style>
+    .popup-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.75);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        outline: none;
+    }
+</style>
+
+@code {
+    private ElementReference overlayRef;
+    private bool _wasVisible;
+
+    protected override void OnInitialized()
+    {
+        PopupService.OnChange += HandleStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (PopupService.IsVisible && !_wasVisible)
+        {
+            _wasVisible = true;
+            try { await overlayRef.FocusAsync(); } catch { }
+        }
+        else if (!PopupService.IsVisible)
+        {
+            _wasVisible = false;
+        }
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            PopupService.Close();
+        }
+    }
+
+    private void HandleStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        PopupService.OnChange -= HandleStateChanged;
+    }
+}

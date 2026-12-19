@@ -1,0 +1,13 @@
+.fpx-panel-separator {
+	height: 2px;
+	border: none;
+	padding: 0;
+	margin: 10px 0;
+	background-color: #2d3c77;
+}
+
+	.fpx-panel-separator.vertical {
+		width: 2px;
+		height: 100%;
+		margin: 0 10px;
+	}

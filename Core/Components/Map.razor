@@ -1,0 +1,31 @@
+﻿<div class="map-container">
+    <img onclick="toggleMap()" id="world-map" class="world-map" draggable="false" alt="World map" src="@WorldMapSrc" />
+
+    <div class="inner-map">
+        <div style="position: relative; width: 100%; height: 100%;">
+            <img onclick="toggleMap()" id="inner-mapp" draggable="false" style="height: 100%;" alt="Region map"
+                 src="@RegionMapSrc" />
+
+            @if (MarkerPosition is { TopPercent: > 0 } pos)
+            {
+                <div data-tooltip="@TooltipText" class="map-ping"
+                     style="position: absolute; border-radius: 100%; @FormatPosition(pos)">
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public (double TopPercent, double LeftPercent)? MarkerPosition { get; set; }
+    [Parameter]
+    public string TooltipText { get; set; } = "Current Position";
+    [Parameter]
+    public string WorldMapSrc { get; set; } = "./assets/images/world-map.png";
+    [Parameter]
+    public string RegionMapSrc { get; set; } = "./assets/images/map.png";
+
+    private static string FormatPosition((double Top, double Left) pos) =>
+        FormattableString.Invariant($"top: {pos.Top:F2}%; left: {pos.Left:F2}%;");
+}

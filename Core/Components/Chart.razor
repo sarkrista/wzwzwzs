@@ -1,0 +1,32 @@
+﻿@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<canvas id="@CanvasId" data-tooltip="@(Values is null || Values.Count == 0 ? "Select a day on weather tab to load the chart" : null)" class="chart"
+style="width: 100%; height: 100%; display: block;"></canvas>
+
+@code {
+    private string CanvasId { get; } = $"chart_{Guid.NewGuid():N}";
+
+    [Parameter]
+    public List<double>? Values { get; set; }
+    [Parameter]
+    public EventCallback<int> OnClick { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("chartFunctions.initGraph", CanvasId, Values ?? []);
+        }
+    }
+
+    public async Task Draw()
+    {
+        await JS.InvokeVoidAsync("chartFunctions.drawTemperatureGraph", CanvasId, Values ?? []);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await JS.InvokeVoidAsync("chartFunctions.destroyGraph", CanvasId);
+    }
+}
